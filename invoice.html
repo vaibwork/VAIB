@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice</title>
+    <!--
+      This page renders a single invoice or quotation using data stored in the
+      browser's localStorage. When opened with a query parameter `id`, it
+      retrieves the corresponding record and injects the values into the
+      template below. The layout loosely follows the supplied PDF design with
+      sections for company details, billing information, items and totals.
+    -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Additional styles specific to the invoice view */
+        .invoice-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #fff;
+            border: 1px solid #ccc;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            font-family: Arial, sans-serif;
+        }
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .invoice-header .logo img {
+            max-width: 120px;
+        }
+        .invoice-header .company-details {
+            flex: 1;
+            margin-left: 10px;
+            font-size: 14px;
+        }
+        .invoice-header .invoice-type {
+            font-size: 32px;
+            font-weight: bold;
+            text-align: right;
+        }
+        .invoice-meta table {
+            width: 100%;
+            margin-top: 10px;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .invoice-meta td {
+            padding: 4px;
+            border-bottom: 1px solid #ccc;
+        }
+        .address-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+        .address-section > div {
+            width: 48%;
+            border: 1px solid #ccc;
+            padding: 8px;
+            font-size: 14px;
+        }
+        .subject-section {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .items-section table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .items-section th,
+        .items-section td {
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: left;
+        }
+        .items-section th {
+            background: #f5f5f5;
+        }
+        .totals-section {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .totals-section .amount-words {
+            width: 60%;
+            border: 1px solid #ccc;
+            padding: 8px;
+        }
+        .totals-section .amount-numbers table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .totals-section .amount-numbers td,
+        .totals-section .amount-numbers th {
+            padding: 4px 8px;
+            text-align: right;
+        }
+        .notes-section,
+        .terms-section {
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        .signature-section {
+            margin-top: 30px;
+            text-align: right;
+            font-size: 14px;
+        }
+        .invoice-actions {
+            margin-top: 20px;
+            text-align: center;
+        }
+        .invoice-actions button {
+            margin: 0 10px;
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        @media print {
+            .invoice-actions { display: none; }
+            body { margin: 0; }
+            .invoice-container { border: none; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice-container">
+        <div class="invoice-header">
+            <div class="logo"><img src="logo.png" alt="Logo"></div>
+            <div class="company-details">
+                <h2>VAIBWORK PVT LTD</h2>
+                <p>West Bengal<br>
+                India<br>
+                GSTIN 19UJTPS9219B1ZF<br>
+                9339037139<br>
+                vaibwork2021@gmail.com<br>
+                vaibwork.com</p>
+            </div>
+            <div class="invoice-type" id="invoiceType"></div>
+        </div>
+        <div class="invoice-meta">
+            <table>
+                <tr>
+                    <td><strong>#</strong></td>
+                    <td id="invNumber"></td>
+                    <td><strong>Place Of Supply</strong></td>
+                    <td id="placeOfSupply"></td>
+                </tr>
+                <tr>
+                    <td><strong>Date</strong></td>
+                    <td id="invDate"></td>
+                    <td><strong>Due/Expiry Date</strong></td>
+                    <td id="invDueDate"></td>
+                </tr>
+            </table>
+        </div>
+        <div class="address-section">
+            <div class="bill-to">
+                <h3>Bill To</h3>
+                <p id="billTo"></p>
+            </div>
+            <div class="ship-to">
+                <h3>Ship To</h3>
+                <p id="shipTo"></p>
+            </div>
+        </div>
+        <div class="subject-section">
+            <p><strong>Subject:</strong> <span id="invSubject"></span></p>
+        </div>
+        <div class="items-section">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Item &amp; Description</th>
+                        <th>HSN/SAC</th>
+                        <th>Qty</th>
+                        <th>Rate</th>
+                        <th>CGST</th>
+                        <th>SGST</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody id="itemsRows"></tbody>
+            </table>
+        </div>
+        <div class="totals-section">
+            <div class="amount-words">
+                <strong>Total In Words:</strong>
+                <div id="totalWords"></div>
+            </div>
+            <div class="amount-numbers">
+                <table>
+                    <tr>
+                        <td>Sub Total</td>
+                        <td id="subTotal"></td>
+                    </tr>
+                    <tr>
+                        <td>CGST (<span id="cgstRate"></span>%)</td>
+                        <td id="cgstTotal"></td>
+                    </tr>
+                    <tr>
+                        <td>SGST (<span id="sgstRate"></span>%)</td>
+                        <td id="sgstTotal"></td>
+                    </tr>
+                    <tr>
+                        <th>Total</th>
+                        <th id="grandTotal"></th>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <div class="notes-section">
+            <h3>Notes</h3>
+            <p id="notes"></p>
+        </div>
+        <div class="terms-section">
+            <h3>Terms &amp; Conditions</h3>
+            <p id="terms"></p>
+        </div>
+        <div class="signature-section">
+            <p>Authorized Signature</p>
+        </div>
+        <div class="invoice-actions">
+            <button id="printBtn">Print / Save PDF</button>
+            <button id="whatsAppBtn">Share via WhatsApp</button>
+        </div>
+    </div>
+    <script>
+        // Extract invoice ID from query string
+        function getParam(name) {
+            const params = new URLSearchParams(window.location.search);
+            return params.get(name);
+        }
+        // Convert number to words (Indian numbering system)
+        function numberToWords(num) {
+            const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+                       'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen',
+                       'Eighteen', 'Nineteen'];
+            const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            function inWords(n) {
+                if (n < 20) return a[n];
+                if (n < 100) return b[Math.floor(n / 10)] + (n % 10 ? ' ' + a[n % 10] : '');
+                if (n < 1000) return a[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' + inWords(n % 100) : '');
+                return '';
+            }
+                
+            if (num === 0) return 'Zero';
+            const units = ['','Thousand','Lakh','Crore'];
+            let words = '';
+            let unitIndex = 0;
+            while (num > 0) {
+                let chunk = num % 1000;
+                if (unitIndex === 1) { // thousands
+                    chunk = num % 1000;
+                } else if (unitIndex > 1) {
+                    chunk = num % 100;
+                }
+                if (chunk) {
+                    let chunkWords = '';
+                    if (chunk < 100) {
+                        chunkWords = inWords(chunk);
+                    } else {
+                        chunkWords = inWords(chunk);
+                    }
+                    words = chunkWords + ' ' + units[unitIndex] + ' ' + words;
+                }
+                num = Math.floor(num / (unitIndex === 0 ? 1000 : 100));
+                unitIndex++;
+            }
+            return words.trim();
+        }
+        function loadInvoice() {
+            const id = getParam('id');
+            const stored = localStorage.getItem('vaibworkData');
+            if (!stored) return;
+            const data = JSON.parse(stored);
+            let record = null;
+            // Search invoice first
+            record = data.invoices.find(inv => inv.id === id);
+            let type = 'Invoice';
+            if (!record) {
+                record = data.quotes.find(q => q.id === id);
+                type = 'Quote';
+            }
+            if (!record) return;
+            const cust = data.customers.find(c => c.id === record.customer_id);
+            document.getElementById('invoiceType').textContent = type.toUpperCase();
+            document.getElementById('invNumber').textContent = record.number;
+            document.getElementById('placeOfSupply').textContent = record.place_of_supply;
+            document.getElementById('invDate').textContent = record.date;
+            document.getElementById('invDueDate').textContent = record.due_date;
+            document.getElementById('billTo').innerHTML = cust.name + '<br>' + (cust.company_name || '') + '<br>' + cust.address.replace(/\n/g,'<br>') + '<br>' + cust.phone + '<br>' + cust.email;
+            document.getElementById('shipTo').innerHTML = record.ship_to ? record.ship_to.replace(/\n/g,'<br>') : (cust.address.replace(/\n/g,'<br>'));
+            document.getElementById('invSubject').textContent = record.subject || '';
+            // populate items
+            const tbody = document.getElementById('itemsRows');
+            tbody.innerHTML = '';
+            let subTotal = 0;
+            record.items.forEach((item, idx) => {
+                const amount = (parseFloat(item.qty) || 0) * (parseFloat(item.rate) || 0);
+                const cgstAmt = amount * (record.cgst_rate/100);
+                const sgstAmt = amount * (record.sgst_rate/100);
+                subTotal += amount;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${idx+1}</td><td>${item.description.replace(/\n/g,'<br>')}</td><td>${item.hsn}</td><td>${item.qty}</td><td>${item.rate.toFixed(2)}</td><td>${cgstAmt.toFixed(2)}</td><td>${sgstAmt.toFixed(2)}</td><td>${amount.toFixed(2)}</td>`;
+                tbody.appendChild(tr);
+            });
+            const cgst = subTotal * (record.cgst_rate/100);
+            const sgst = subTotal * (record.sgst_rate/100);
+            const total = subTotal + cgst + sgst;
+            document.getElementById('subTotal').textContent = subTotal.toFixed(2);
+            document.getElementById('cgstRate').textContent = record.cgst_rate;
+            document.getElementById('sgstRate').textContent = record.sgst_rate;
+            document.getElementById('cgstTotal').textContent = cgst.toFixed(2);
+            document.getElementById('sgstTotal').textContent = sgst.toFixed(2);
+            document.getElementById('grandTotal').textContent = total.toFixed(2);
+            document.getElementById('totalWords').textContent = numberToWords(Math.round(total)) + ' Only';
+            document.getElementById('notes').textContent = record.notes || '';
+            document.getElementById('terms').textContent = record.terms || '50% advance should be paid before the work start';
+            // Print button
+            document.getElementById('printBtn').addEventListener('click', () => {
+                window.print();
+            });
+            // WhatsApp button
+            document.getElementById('whatsAppBtn').addEventListener('click', () => {
+                const url = window.location.href;
+                const message = encodeURIComponent('Here is your ' + type + ': ' + url);
+                window.open('https://wa.me/?text=' + message, '_blank');
+            });
+        }
+        document.addEventListener('DOMContentLoaded', loadInvoice);
+    </script>
+</body>
+</html>

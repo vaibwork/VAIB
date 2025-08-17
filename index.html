@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAIBWORK Billing &amp; Quotation Management</title>
+    <!--
+      The main landing page for the billing and quotation management application.
+      This static application uses localStorage to persist data on the client and
+      plain JavaScript to handle all interactivity. A small amount of CSS
+      contained in style.css provides a responsive layout suitable for mobile
+      devices. Each major feature lives in its own section, and only the active
+      section is displayed at any given time.
+    -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">VAIBWORK</div>
+        <ul class="nav-menu">
+            <li><a href="#" data-section="dashboard">Dashboard</a></li>
+            <li><a href="#" data-section="customers">Customers</a></li>
+            <li><a href="#" data-section="invoices">Invoices</a></li>
+            <li><a href="#" data-section="quotes">Quotations</a></li>
+            <li><a href="#" data-section="meetings">Meetings</a></li>
+        </ul>
+    </nav>
+    <main>
+        <!-- Dashboard -->
+        <section id="dashboard-section" class="section active">
+            <h1>Dashboard</h1>
+            <div id="dashboard-summary" class="summary-cards"></div>
+            <canvas id="salesChart" width="900" height="400"></canvas>
+        </section>
+
+        <!-- Customers -->
+        <section id="customers-section" class="section">
+            <div class="section-header">
+                <h1>Customers</h1>
+                <button id="addCustomerBtn" class="primary-btn">Add Customer</button>
+            </div>
+            <div id="customerFormContainer" class="form-container" style="display:none;"></div>
+            <table id="customersTable" class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Company</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>GST No.</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <!-- Invoices -->
+        <section id="invoices-section" class="section">
+            <div class="section-header">
+                <h1>Invoices</h1>
+                <button id="addInvoiceBtn" class="primary-btn">Create Invoice</button>
+            </div>
+            <div id="invoiceFormContainer" class="form-container" style="display:none;"></div>
+            <table id="invoicesTable" class="data-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Due</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <!-- Quotations -->
+        <section id="quotes-section" class="section">
+            <div class="section-header">
+                <h1>Quotations</h1>
+                <button id="addQuoteBtn" class="primary-btn">Create Quotation</button>
+            </div>
+            <div id="quoteFormContainer" class="form-container" style="display:none;"></div>
+            <table id="quotesTable" class="data-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Expiry</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+
+        <!-- Meetings -->
+        <section id="meetings-section" class="section">
+            <div class="section-header">
+                <h1>Meetings</h1>
+                <button id="addMeetingBtn" class="primary-btn">Schedule Meeting</button>
+            </div>
+            <div id="meetingFormContainer" class="form-container" style="display:none;"></div>
+            <table id="meetingsTable" class="data-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Date &amp; Time</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </section>
+    </main>
+    <!-- Main application logic -->
+    <script src="script.js" defer></script>
+</body>
+</html>
